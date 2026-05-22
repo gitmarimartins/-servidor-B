@@ -1,0 +1,48 @@
+services:
+  mysql-a:
+    image: mysql:8.1.0
+    container_name: mysql-a
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+    command:
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-a-data:/var/lib/mysql
+      - ./mysql-a/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot123"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mysql-b:
+    image: mysql:8.1.0
+    container_name: mysql-b
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+    command:
+      - --server-id=2
+      - --relay-log=mysql-relay-bin
+      - --read-only=ON
+      - --super-read-only=ON
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql-b-data:/var/lib/mysql
+    depends_on:
+      - mysql-a
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot123"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mysql-a-data:
+  mysql-b-data:
